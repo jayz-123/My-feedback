@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Feedback System</title>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Roboto', sans-serif; }
+    body { background: linear-gradient(to right, #6a11cb, #2575fc); min-height: 100vh; display: flex; justify-content: center; align-items: center; color: #fff; }
+    .container { background: rgba(255,255,255,0.1); padding: 30px; border-radius: 20px; width: 90%; max-width: 500px; box-shadow: 0 8px 20px rgba(0,0,0,0.3); }
+    h1 { text-align: center; margin-bottom: 20px; }
+    button { padding: 12px 25px; border-radius: 10px; border: none; margin: 10px 0; cursor: pointer; font-weight: bold; transition: 0.3s; }
+    button:hover { transform: scale(1.05); }
+    .manager-btn { background-color: #ff6b6b; color: #fff; width: 100%; }
+    .customer-btn { background-color: #4ecdc4; color: #fff; width: 100%; }
+    input, textarea, select { width: 100%; padding: 10px; margin: 10px 0; border-radius: 10px; border: none; outline: none; }
+    .feedback-item { background: rgba(255,255,255,0.2); padding: 15px; margin: 10px 0; border-radius: 15px; }
+    .category-select { width: 100%; margin: 10px 0; padding: 10px; border-radius: 10px; border: none; }
+    .hidden { display: none; }
+    .submit-btn { background-color: #1dd1a1; color: #fff; width: 100%; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+<div class="container" id="role-selection">
+  <h1>Choose Your Role</h1>
+  <button class="customer-btn" onclick="showCustomerForm()">Customer</button>
+  <button class="manager-btn" onclick="promptManagerPassword()">Manager</button>
+</div>
+
+<!-- Customer Feedback Form -->
+<div class="container hidden" id="customer-form">
+  <h1>Customer Feedback</h1>
+  <input type="text" id="customer-name" placeholder="Your Name" required>
+  <textarea id="customer-feedback" rows="5" placeholder="Your feedback..." required></textarea>
+  <button class="submit-btn" onclick="submitFeedback()">Submit Feedback</button>
+  <button class="customer-btn" onclick="goBack()">Back</button>
+</div>
+
+<!-- Manager System -->
+<div class="container hidden" id="manager-system">
+  <h1>Manager Dashboard</h1>
+  <div id="feedback-list"></div>
+  <button class="manager-btn" onclick="goBack()">Back</button>
+</div>
+
+<script>
+  const managerPassword = "manager123";
+
+  // Show customer form
+  function showCustomerForm() {
+    document.getElementById('role-selection').classList.add('hidden');
+    document.getElementById('customer-form').classList.remove('hidden');
+  }
+
+  // Prompt manager password
+  function promptManagerPassword() {
+    const input = prompt("Enter manager password:");
+    if(input === managerPassword) {
+      showManagerSystem();
+    } else {
+      alert("Incorrect password!");
+    }
+  }
+
+  // Show manager system
+  function showManagerSystem() {
+    document.getElementById('role-selection').classList.add('hidden');
+    document.getElementById('manager-system').classList.remove('hidden');
+    displayFeedbacks();
+  }
+
+  // Go back to role selection
+  function goBack() {
+    document.getElementById('role-selection').classList.remove('hidden');
+    document.getElementById('customer-form').classList.add('hidden');
+    document.getElementById('manager-system').classList.add('hidden');
+  }
+
+  // Submit customer feedback
+  function submitFeedback() {
+    const name = document.getElementById('customer-name').value.trim();
+    const feedback = document.getElementById('customer-feedback').value.trim();
+    if(!name || !feedback) {
+      alert('Please fill out all fields!');
+      return;
+    }
+
+    let feedbacks = JSON.parse(localStorage.getItem('feedbacks') || '[]');
+    feedbacks.push({ name, feedback, category: '' });
+    localStorage.setItem('feedbacks', JSON.stringify(feedbacks));
+    alert('Thank you for your feedback!');
+    document.getElementById('customer-name').value = '';
+    document.getElementById('customer-feedback').value = '';
+  }
+
+  // Display all feedbacks for manager
+  function displayFeedbacks() {
+    const feedbackList = document.getElementById('feedback-list');
+    feedbackList.innerHTML = '';
+    let feedbacks = JSON.parse(localStorage.getItem('feedbacks') || '[]');
+
+    if(feedbacks.length === 0) {
+      feedbackList.innerHTML = '<p>No feedbacks yet.</p>';
+      return;
+    }
+
+    feedbacks.forEach((fb, index) => {
+      const div = document.createElement('div');
+      div.classList.add('feedback-item');
+      div.innerHTML = `
+        <strong>${fb.name}:</strong> ${fb.feedback}
+        <select class="category-select" onchange="updateCategory(${index}, this.value)">
+          <option value="">--Assign Category--</option>
+          <option value="What to Improve">What to Improve</option>
+          <option value="What’s the Issue">What’s the Issue</option>
+          <option value="What to Add">What to Add</option>
+        </select>
+        <p><strong>Category:</strong> ${fb.category || 'Unassigned'}</p>
+      `;
+      feedbackList.appendChild(div);
+    });
+  }
+
+  // Update feedback category
+  function updateCategory(index, value) {
+    let feedbacks = JSON.parse(localStorage.getItem('feedbacks') || '[]');
+    feedbacks[index].category = value;
+    localStorage.setItem('feedbacks', JSON.stringify(feedbacks));
+    displayFeedbacks();
+  }
+</script>
+
+</body>
+</html>
